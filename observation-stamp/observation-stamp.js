@@ -30,7 +30,7 @@ small{font-size:10px;display:block;color:#635b42;line-height:1.35}
 <button class="main" type="button" aria-label="Hold to stamp observation" aria-describedby="hold-tip"><span class="piston" aria-hidden="true"><span class="grip">HOLD</span><span class="stem"></span><span class="foot"></span></span></button></div>
 <div class="slip"><p>Field ledger</p><div class="bar" aria-hidden="true"><b></b></div><small id="hold-tip">Hold the stamp or Space until the ink transfers.</small><button class="reset" type="button" disabled>Fresh record</button><small class="state" role="status"></small></div></div>`;
 class ObservationStamp extends HTMLElement{
- static formAssociated=true;static observedAttributes=['disabled'];#internals=this.attachInternals();#root;#desk;#button;#reset;#status;#active=null;#frame=0;#marked=false;#off=false;
+ static formAssociated=true;static observedAttributes=['disabled'];#internals=this.attachInternals();#root;#desk;#button;#reset;#status;#active=null;#frame=0;#timer=0;#marked=false;#off=false;
  constructor(){
   super();this.#root=this.attachShadow({mode:'open'});this.#root.append(t.content.cloneNode(true));this.#desk=this.#root.querySelector('.desk');this.#button=this.#root.querySelector('.main');this.#reset=this.#root.querySelector('.reset');this.#status=this.#root.querySelector('.state');
   this.#button.addEventListener('pointerdown',e=>{if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||!this.#start(e.pointerId))return;this.#button.setPointerCapture(e.pointerId);});
@@ -50,10 +50,11 @@ class ObservationStamp extends HTMLElement{
  #start(key){
   if(this.#off||this.#marked||this.#active)return false;
   this.#active={key,at:performance.now()};this.#button.toggleAttribute('data-pressed',true);
-  const tick=now=>{if(!this.#active)return;const p=Math.min(1,(now-this.#active.at)/hold);this.#desk.style.setProperty('--press',p.toFixed(3));if(p===1){this.#stamp();this.#stop();}else this.#frame=requestAnimationFrame(tick);};
+  const tick=now=>{if(!this.#active)return;const p=Math.min(1,(now-this.#active.at)/hold);this.#desk.style.setProperty('--press',p.toFixed(3));if(p<1)this.#frame=requestAnimationFrame(tick);};
+  this.#timer=setTimeout(()=>{if(this.#active){this.#desk.style.setProperty('--press','1');this.#stamp();this.#stop();}},hold);
   this.#frame=requestAnimationFrame(tick);return true;
  }
- #stop(){this.#active=null;cancelAnimationFrame(this.#frame);this.#button.removeAttribute('data-pressed');this.#desk.style.setProperty('--press','0');}
+ #stop(){this.#active=null;clearTimeout(this.#timer);cancelAnimationFrame(this.#frame);this.#button.removeAttribute('data-pressed');this.#desk.style.setProperty('--press','0');}
  #stamp(){if(this.#marked||this.#off)return;this.#marked=true;this.#draw();this.#event();}
  #clear(emit){this.#stop();const before=this.#marked;this.#marked=false;this.#draw();if(emit&&before)this.#event();}
  #event(){this.dispatchEvent(new CustomEvent('change',{bubbles:true,composed:true,detail:{value:this.value}}));}
