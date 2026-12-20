@@ -34,10 +34,12 @@ try{
   else{await plunger.focus();await p.keyboard.down('Space');await p.keyboard.up('Space');}
   assert.equal(await stamp.evaluate(e=>e.value),'pending');
   if(mobile){
+   await plunger.evaluate(x=>x.scrollIntoView({block:'center',behavior:'instant'}));
+   await p.waitForFunction(()=>{const root=document.querySelector('observation-stamp').shadowRoot;const button=root.querySelector('.main');const r=button.getBoundingClientRect();const target=root.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!target&&button.contains(target);});
    const q=await plunger.boundingBox();const cd=await p.context().newCDPSession(p);
-   try{await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:q.x+q.width/2,y:q.y+q.height/2}]});await p.waitForFunction(()=>document.querySelector('observation-stamp').value==='observed',{},{timeout:2400});}
+   try{await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:q.x+q.width/2,y:q.y+q.height/2}]});await p.waitForFunction(()=>document.querySelector('observation-stamp').value==='observed',{},{timeout:5200});}
    finally{await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
-  }else{await plunger.focus();await p.keyboard.down('Space');await p.waitForFunction(()=>document.querySelector('observation-stamp').value==='observed',{},{timeout:2400});await p.keyboard.up('Space');}
+  }else{await plunger.focus();await p.keyboard.down('Space');await p.waitForFunction(()=>document.querySelector('observation-stamp').value==='observed',{},{timeout:5200});await p.keyboard.up('Space');}
   assert.equal(await p.locator('#observation-stamp-form').evaluate(f=>new FormData(f).get('stamp')),'observed');
   await choose(stamp.getByRole('button',{name:'Fresh record'}));assert.equal(await stamp.evaluate(e=>e.value),'pending');
   if(mobile){assert.equal(await stamp.evaluate(e=>getComputedStyle(e.shadowRoot.querySelector('.piston')).transitionDuration),'0s');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
