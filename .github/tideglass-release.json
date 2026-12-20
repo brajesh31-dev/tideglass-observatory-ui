@@ -1,0 +1,17 @@
+{
+  "scope": "all-seven",
+  "version": "1.0.0",
+  "verified_ref": "ca00024425891b0b732dead4a20b5514d42c7666",
+  "merged_branches": [
+    {
+      "branch": "soundings-and-optical-bench",
+      "sha": "96120d1355f289f955a52fe22e1155cd1a19cd98",
+      "pr": 1
+    },
+    {
+      "branch": "complete-observatory-instruments",
+      "sha": "6f0bba38d63410081e1449d8708f6c722761cda7",
+      "pr": 2
+    }
+  ]
+}
