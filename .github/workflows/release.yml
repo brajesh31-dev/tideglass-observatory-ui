@@ -1,0 +1,102 @@
+name: Release Tideglass Observatory to GitHub
+on:
+  push:
+    branches: [main]
+    paths: ['.github/tideglass-release.json']
+permissions:
+  contents: write
+  packages: write
+  actions: read
+concurrency:
+  group: tideglass-github-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'brajesh31-dev/tideglass-observatory-ui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NODE_AUTH_TOKEN: ${{ github.token }}
+      TAG: v1.0.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@brajesh31-dev'
+      - name: Verify the exact tested parent and package bytes
+        run: |
+          set -euo pipefail
+          marker='.github/tideglass-release.json'
+          sha="$(jq -er 'select(.scope=="all-seven" and .version=="1.0.0").verified_ref' "$marker")"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$sha"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "$marker"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs" -f "head_sha=$sha" -F per_page=30 | jq -e '.workflow_runs|any(.name=="Verify and deploy Tideglass Observatory" and .head_branch=="main" and .conclusion=="success")'
+          node tools/registry.mjs --check
+          node tools/pack.mjs "$RUNNER_TEMP/tideglass-release"
+          cd "$RUNNER_TEMP/tideglass-release"
+          sha256sum -c SHA256SUMS
+      - name: Create the exact version tag and publish verified GitHub release assets
+        run: |
+          set -euo pipefail
+          sha="$(jq -er '.verified_ref' .github/tideglass-release.json)"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >"$RUNNER_TEMP/tide-tag" 2>"$RUNNER_TEMP/tide-tag-error"; then
+            echo 'Version tag already exists; inspect rather than rerun.'; exit 1
+          else
+            grep -q 'HTTP 404' "$RUNNER_TEMP/tide-tag-error"
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$sha" --jq .object.sha | grep -Fx "$sha"
+          cd "$RUNNER_TEMP/tideglass-release"
+          gh release create "$TAG" ./*.tgz ./pack-manifest.json ./SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --title "Tideglass Observatory UI $TAG" --notes 'Seven working coastal instruments with original artwork, seven individual packages, and one bundle. Public npm approval is separate.'
+          test "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets|length')" = 10
+      - name: Publish only to GitHub Packages and verify exact integrity
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tideglass-release"
+          reg=https://npm.pkg.github.com
+          while IFS=$'\t' read -r name ver file integrity; do
+            if old="$(npm view "$name@$ver" dist.integrity --registry="$reg" 2>"$RUNNER_TEMP/tide-npm-error")" && test -n "$old"; then
+              test "$old" = "$integrity"
+            else
+              grep -q 'E404' "$RUNNER_TEMP/tide-npm-error"
+              npm publish "./$file" --registry="$reg" --ignore-scripts
+            fi
+            verified=''
+            for attempt in 1 2 3 4 5; do
+              verified="$(npm view "$name@$ver" dist.integrity --registry="$reg" 2>/dev/null || true)"
+              test "$verified" != "$integrity" || break
+              sleep 3
+            done
+            test "$verified" = "$integrity"
+            printf 'verified %s@%s %s\n' "$name" "$ver" "$verified"
+          done < <(jq -r '.[]|[.name,.version,.filename,.integrity]|@tsv' pack-manifest.json)
+      - name: Remove only the two verified merged working branches
+        env:
+          MARKER: .github/tideglass-release.json
+        run: |
+          set -euo pipefail
+          parent="$(jq -er .verified_ref "$MARKER")"
+          jq -e '.merged_branches|length==2' "$MARKER"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)" = main
+          test "$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open --jq length)" = 0
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          while IFS=$'\t' read -r branch sha pr; do
+            [[ "$branch" =~ ^(soundings-and-optical-bench|complete-observatory-instruments)$ && "$sha" =~ ^[0-9a-f]{40}$ && "$pr" =~ ^[12]$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/branches/$branch" | jq -e --arg sha "$sha" '.commit.sha==$sha and .protected==false' >/dev/null
+            data="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")"
+            jq -e --arg branch "$branch" --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '.merged==true and .head.ref==$branch and .head.sha==$sha and .head.repo.full_name==$repo and .base.ref=="main"' <<<"$data" >/dev/null
+            commit="$(jq -er .merge_commit_sha <<<"$data")"
+            gh api "repos/$GITHUB_REPOSITORY/compare/$commit...$parent" --jq .status | grep -Ex 'ahead|identical' >/dev/null
+          done < <(jq -r '.merged_branches[]|[.branch,.sha,.pr]|@tsv' "$MARKER")
+          while IFS=$'\t' read -r branch sha; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq .commit.sha)" = "$sha"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+            printf 'Removed verified merged branch %s\n' "$branch"
+          done < <(jq -r '.merged_branches[]|[.branch,.sha]|@tsv' "$MARKER")
