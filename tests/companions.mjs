@@ -12,7 +12,7 @@ try{
   for(const mobile of [false,true]){
     const p=await b.newPage({viewport:mobile?{width:390,height:840}:{width:1150,height:850},isMobile:mobile,hasTouch:mobile,reducedMotion:mobile?'reduce':'no-preference'});const errors=[];
     p.on('pageerror',e=>errors.push(e.message));await p.goto(base);
-    assert.equal(await p.locator('.card').count(),3);
+    assert.equal(await p.locator('.card').count(),7);
     const shallow=p.getByRole('slider',{name:'Shallow reading in meters',exact:true});
     const deep=p.getByRole('slider',{name:'Deep reading in meters',exact:true});
     const rule=p.locator('sounding-rule');
