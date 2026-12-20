@@ -1,0 +1,105 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "tideglass-observatory-ui",
+  "homepage": "https://brajesh31-dev.github.io/tideglass-observatory-ui/",
+  "items": [
+    {
+      "name": "tide-wheel",
+      "type": "registry:file",
+      "title": "Tide Wheel",
+      "description": "An observation time dial with matching waterline and trace.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "tide-wheel/tide-wheel.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/tide-wheel.js"
+        }
+      ]
+    },
+    {
+      "name": "sounding-rule",
+      "type": "registry:file",
+      "title": "Sounding Rule",
+      "description": "Set a range on two physical gauge tracks.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "sounding-rule/sounding-rule.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/sounding-rule.js"
+        }
+      ]
+    },
+    {
+      "name": "beacon-shutter",
+      "type": "registry:file",
+      "title": "Beacon Shutter",
+      "description": "An optical bench with three physical shutter positions.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "beacon-shutter/beacon-shutter.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/beacon-shutter.js"
+        }
+      ]
+    },
+    {
+      "name": "sample-carousel",
+      "type": "registry:file",
+      "title": "Sample Carousel",
+      "description": "Choose a specimen jar under an inspection light.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "sample-carousel/sample-carousel.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/sample-carousel.js"
+        }
+      ]
+    },
+    {
+      "name": "wind-vane",
+      "type": "registry:file",
+      "title": "Wind Vane",
+      "description": "Set a compass bearing on a physical weather vane.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "wind-vane/wind-vane.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/wind-vane.js"
+        }
+      ]
+    },
+    {
+      "name": "chart-fold",
+      "type": "registry:file",
+      "title": "Chart Fold",
+      "description": "Unfold a fictional survey on its paper hinges.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "chart-fold/chart-fold.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/chart-fold.js"
+        }
+      ]
+    },
+    {
+      "name": "observation-stamp",
+      "type": "registry:file",
+      "title": "Observation Stamp",
+      "description": "Hold the plunger to mark a field record.",
+      "author": "Brajesh Kumar",
+      "files": [
+        {
+          "path": "observation-stamp/observation-stamp.js",
+          "type": "registry:file",
+          "target": "~/public/tideglass/observation-stamp.js"
+        }
+      ]
+    }
+  ]
+}
