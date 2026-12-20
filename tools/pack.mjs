@@ -1,0 +1,41 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const cwd=process.cwd();
+const out=path.resolve(process.argv[2]??'release');
+const src=fs.mkdtempSync(path.join(os.tmpdir(),'tideglass-release-'));
+const reg=JSON.parse(fs.readFileSync('registry.json','utf8'));
+const names=reg.items.map(x=>x.name);if(names.length!==7||new Set(names).size!==7)throw Error('Expected seven distinct instruments');
+fs.mkdirSync(out,{recursive:true});
+const scope='@brajesh31-dev',version='1.0.0';
+const defs=names.map(n=>['tideglass-'+n,[n]]).concat([['tideglass-observatory-ui',names]]);
+const hashes=[],manifest=[];
+for(const [slug,parts] of defs){
+ const dir=path.join(src,slug);fs.mkdirSync(dir);
+ const name=scope+'/'+slug,all=parts.length>1;
+ const publishConfig={access:'public'};
+ const imports=parts.map(n=>'import '+JSON.stringify('./'+n+'.js')+';').join('\n')+'\n';
+ if(all)fs.writeFileSync(path.join(dir,'index.js'),imports);
+ for(const n of parts)fs.copyFileSync(path.join(cwd,n,n+'.js'),path.join(dir,n+'.js'));
+ fs.copyFileSync('LICENSE',path.join(dir,'LICENSE'));
+ fs.writeFileSync(path.join(dir,'README.md'),'# '+slug+'\n\n'+parts.map(n=>'- [<'+n+'>](https://brajesh31-dev.github.io/tideglass-observatory-ui/'+n+'/)' ).join('\n')+'\n\nUse in a browser or client-side module: `import "'+name+'"`. The UI contains synthetic observations only.\n');
+ const entry=all?'./index.js':'./'+parts[0]+'.js';
+ fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({name,version,type:'module',description:'Tactile controls for a fictional coastal observatory',license:'MIT',author:'Brajesh Kumar',repository:{type:'git',url:'git+https://github.com/brajesh31-dev/tideglass-observatory-ui.git'},homepage:'https://brajesh31-dev.github.io/tideglass-observatory-ui/',main:entry,exports:all?{'.':entry,...Object.fromEntries(parts.map(n=>['./'+n,'./'+n+'.js']))}:{'.':entry},sideEffects:true,files:['*.js','LICENSE','README.md'],publishConfig},null,2)+'\n');
+ const [asset]=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--json','--pack-destination',out],{cwd:dir,encoding:'utf8'}));
+ if(asset.name!==name||asset.version!==version||!asset.integrity.startsWith('sha512-'))throw Error('Bad package '+name);
+ const bytes=fs.readFileSync(path.join(out,asset.filename));const sha256=createHash('sha256').update(bytes).digest('hex');
+ if(asset.integrity!=='sha512-'+createHash('sha512').update(bytes).digest('base64'))throw Error('Bad package hash: '+name);
+ const table=execFileSync('tar',['tzf',path.join(out,asset.filename)],{encoding:'utf8'}).trim().split('\n').sort();
+ const expected=['package/LICENSE','package/README.md','package/package.json',...parts.map(n=>'package/'+n+'.js'),...(all?['package/index.js']:[])].sort();
+ if(table.join('\n')!==expected.join('\n'))throw Error('Unexpected package paths in '+name);
+ for(const n of parts){const file=execFileSync('tar',['xOzf',path.join(out,asset.filename),'package/'+n+'.js']);if(!file.equals(fs.readFileSync(path.join(cwd,n,n+'.js'))))throw Error('Source differs: '+n);}
+ manifest.push({name,version,filename:asset.filename,integrity:asset.integrity,sha256});
+ hashes.push(sha256+'  '+asset.filename);
+}
+const m=JSON.stringify(manifest,null,2)+'\n';
+fs.writeFileSync(path.join(out,'pack-manifest.json'),m);hashes.push(createHash('sha256').update(m).digest('hex')+'  pack-manifest.json');
+fs.writeFileSync(path.join(out,'SHA256SUMS'),hashes.join('\n')+'\n');
+fs.rmSync(src,{recursive:true,force:true});
+console.log(manifest.length+' npm packages verified (7 individual and 1 umbrella).');
