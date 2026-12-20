@@ -23,10 +23,11 @@ jobs:
       - name: Check keyboard, pointer, touch, and the full preview
         run: |
           set -euo pipefail
-          node --check tide-wheel/tide-wheel.js
+          for file in tide-wheel/tide-wheel.js sounding-rule/sounding-rule.js beacon-shutter/beacon-shutter.js; do node --check "$file"; done
           npm install --prefix "$RUNNER_TEMP/tide-test" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 @sparticuz/chromium@158.0.1
           d="$RUNNER_TEMP/tide-test/node_modules"
           PLAYWRIGHT_CORE="$d/playwright-core/index.mjs" CHROMIUM_RUNTIME="$d/@sparticuz/chromium/build/index.js" node tests/tide-wheel.mjs
+          PLAYWRIGHT_CORE="$d/playwright-core/index.mjs" CHROMIUM_RUNTIME="$d/@sparticuz/chromium/build/index.js" node tests/companions.mjs
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: browser
@@ -49,7 +50,7 @@ jobs:
           set -euo pipefail
           mkdir dist
           cp index.html dist/
-          cp -r tide-wheel dist/
+          cp -r tide-wheel sounding-rule beacon-shutter dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
