@@ -1,0 +1,13 @@
+# Tideglass Observatory UI
+
+Seven accessible single-file browser custom elements styled as tactile coastal station instruments. Demo data is fictional.
+
+- README.md: overview, package names and use
+- DESIGN.md: visual system and scene notes
+- docs/ACCESSIBILITY.md: interaction and testing details
+- registry.json: component list
+- r/<component>.json: editable source registry item
+- <component>/<component>.js: standalone custom element
+- <component>/index.html: full preview
+
+The seven folders are tide-wheel, sounding-rule, beacon-shutter, sample-carousel, wind-vane, chart-fold and observation-stamp.
