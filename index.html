@@ -22,6 +22,10 @@ a{color:#304e48;text-underline-offset:3px}.acts a{border:1px solid #6e8279;borde
 </style>
 <script src="./sounding-rule/sounding-rule.js" defer></script>
 <script src="./beacon-shutter/beacon-shutter.js" defer></script>
+<script src="./sample-carousel/sample-carousel.js" defer></script>
+<script src="./wind-vane/wind-vane.js" defer></script>
+<script src="./chart-fold/chart-fold.js" defer></script>
+<script src="./observation-stamp/observation-stamp.js" defer></script>
 </head>
 <body><main>
 <div class="top mono"><span>Tideglass Observatory</span><span>Station 07 · Estuary study</span></div>
@@ -41,5 +45,25 @@ a{color:#304e48;text-underline-offset:3px}.acts a{border:1px solid #6e8279;borde
 <div class="heading"><div><p class="mono">03 · Optical instruments</p><h2 id="shutter-title">Beacon shutter</h2></div><code>&lt;beacon-shutter&gt;</code></div>
 <div class="stage"><form id="beacon"><beacon-shutter name="aperture"></beacon-shutter></form></div>
 <div class="acts"><span>Choose an opening to move both shutter plates.</span><a href="./beacon-shutter/">Open full preview</a></div>
-</article></main></body>
+</article><article class="card" aria-labelledby="sample-carousel-title">
+<div class="heading"><div><p class="mono">04 · Sampling instruments</p><h2 id="sample-carousel-title">Sample carousel</h2></div><code>&lt;sample-carousel&gt;</code></div>
+<div class="stage"><form id="sample-carousel-form"><sample-carousel name="sample"></sample-carousel></form></div>
+<div class="acts"><span>Choose a jar to move it into the inspection light.</span><a href="./sample-carousel/">Open full preview</a></div>
+</article>
+<article class="card" aria-labelledby="wind-vane-title">
+<div class="heading"><div><p class="mono">05 · Weather instruments</p><h2 id="wind-vane-title">Wind vane</h2></div><code>&lt;wind-vane&gt;</code></div>
+<div class="stage"><form id="wind-vane-form"><wind-vane name="bearing"></wind-vane></form></div>
+<div class="acts"><span>Choose one compass point to set the recorded bearing.</span><a href="./wind-vane/">Open full preview</a></div>
+</article>
+<article class="card" aria-labelledby="chart-fold-title">
+<div class="heading"><div><p class="mono">06 · Survey instruments</p><h2 id="chart-fold-title">Chart fold</h2></div><code>&lt;chart-fold&gt;</code></div>
+<div class="stage"><chart-fold></chart-fold></div>
+<div class="acts"><span>Open the fold to view the fictional survey chart.</span><a href="./chart-fold/">Open full preview</a></div>
+</article>
+<article class="card" aria-labelledby="observation-stamp-title">
+<div class="heading"><div><p class="mono">07 · Recording instruments</p><h2 id="observation-stamp-title">Observation stamp</h2></div><code>&lt;observation-stamp&gt;</code></div>
+<div class="stage"><form id="observation-stamp-form"><observation-stamp name="stamp"></observation-stamp></form></div>
+<div class="acts"><span>Press and hold the stamp; releasing early makes no mark.</span><a href="./observation-stamp/">Open full preview</a></div>
+</article>
+</main></body>
 </html>
